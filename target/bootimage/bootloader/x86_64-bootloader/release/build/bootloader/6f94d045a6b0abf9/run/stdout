@@ -1,0 +1,7 @@
+cargo:rerun-if-changed=/home/gabrialdeora/custom-os/Cargo.toml
+cargo:rustc-link-search=native=/home/gabrialdeora/custom-os/target/bootimage/bootloader/x86_64-bootloader/release/build/bootloader/6f94d045a6b0abf9/out
+cargo:rustc-link-lib=static=kernel_bin-custom-os
+cargo:rerun-if-env-changed=KERNEL
+cargo:rerun-if-env-changed=KERNEL_MANIFEST
+cargo:rerun-if-changed=/home/gabrialdeora/custom-os/target/x86_64-unknown-none/debug/custom-os
+cargo:rerun-if-changed=build.rs

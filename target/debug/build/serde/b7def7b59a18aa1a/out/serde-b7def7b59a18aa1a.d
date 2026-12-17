@@ -1,0 +1,14 @@
+/home/gabrialdeora/custom-os/target/debug/build/serde/b7def7b59a18aa1a/out/serde-b7def7b59a18aa1a.d: /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /home/gabrialdeora/custom-os/target/debug/build/serde/46fbb768750bb2d4/out/private.rs
+
+/home/gabrialdeora/custom-os/target/debug/build/serde/b7def7b59a18aa1a/out/libserde-b7def7b59a18aa1a.rlib: /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /home/gabrialdeora/custom-os/target/debug/build/serde/46fbb768750bb2d4/out/private.rs
+
+/home/gabrialdeora/custom-os/target/debug/build/serde/b7def7b59a18aa1a/out/libserde-b7def7b59a18aa1a.rmeta: /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /home/gabrialdeora/custom-os/target/debug/build/serde/46fbb768750bb2d4/out/private.rs
+
+/home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs:
+/home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs:
+/home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs:
+/home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs:
+/home/gabrialdeora/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs:
+/home/gabrialdeora/custom-os/target/debug/build/serde/46fbb768750bb2d4/out/private.rs:
+
+# env-dep:OUT_DIR=/home/gabrialdeora/custom-os/target/debug/build/serde/46fbb768750bb2d4/out
