@@ -51,32 +51,35 @@ unsafe fn active_level_4_table(physical_memory_offset: VirtAddr) -> &'static mut
 
 pub struct BootInfoFrameAllocator {
     memory_map: &'static MemoryRegions,
-    next: usize,
+    region_idx: usize,
+    frame_offset: u64,
 }
 
 impl BootInfoFrameAllocator {
     pub unsafe fn init(memory_map: &'static MemoryRegions) -> Self {
         Self {
             memory_map,
-            next: 0,
+            region_idx: 0,
+            frame_offset: 0,
         }
-    }
-
-    fn usable_frames(&self) -> impl Iterator<Item = PhysFrame> + '_ {
-        self.memory_map
-            .iter()
-            .filter(|r| r.kind == MemoryRegionKind::Usable)
-            .map(|r| r.start..r.end)
-            .flat_map(|r| r.step_by(4096))
-            .map(|addr| PhysFrame::containing_address(PhysAddr::new(addr)))
     }
 }
 
 unsafe impl FrameAllocator<Size4KiB> for BootInfoFrameAllocator {
     fn allocate_frame(&mut self) -> Option<PhysFrame> {
-        let frame = self.usable_frames().nth(self.next);
-        self.next += 1;
-        frame
+        while self.region_idx < self.memory_map.len() {
+            let region = &self.memory_map[self.region_idx];
+            if region.kind == MemoryRegionKind::Usable {
+                let addr = region.start + self.frame_offset * 4096;
+                if addr + 4096 <= region.end {
+                    self.frame_offset += 1;
+                    return Some(PhysFrame::containing_address(PhysAddr::new(addr)));
+                }
+            }
+            self.region_idx += 1;
+            self.frame_offset = 0;
+        }
+        None
     }
 }
 

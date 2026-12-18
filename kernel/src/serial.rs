@@ -49,9 +49,12 @@ impl fmt::Write for SerialPort {
     }
 }
 
+static SERIAL1: crate::sync::IrqSpinLock<SerialPort> =
+    crate::sync::IrqSpinLock::new(SerialPort);
+
 pub fn _print(args: fmt::Arguments) {
     use core::fmt::Write;
-    SerialPort.write_fmt(args).unwrap();
+    SERIAL1.lock().write_fmt(args).unwrap();
 }
 
 #[macro_export]
