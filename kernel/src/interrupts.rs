@@ -72,9 +72,11 @@ static IDT: spin::Lazy<InterruptDescriptorTable> = spin::Lazy::new(|| {
     idt[PIC_1_OFFSET + 1].set_handler_fn(keyboard_interrupt_handler);
     idt[PIC_2_OFFSET + 4].set_handler_fn(mouse_interrupt_handler);
     idt[PIC_2_OFFSET + 6].set_handler_fn(ata_interrupt_handler);
-    idt[0x80]
-        .set_handler_fn(syscall_handler)
-        .set_privilege_level(x86_64::PrivilegeLevel::Ring3);
+    unsafe {
+        idt[0x80]
+            .set_handler_addr(VirtAddr::new(syscall_entry_stub as *const () as u64))
+            .set_privilege_level(x86_64::PrivilegeLevel::Ring3);
+    }
     idt
 });
 
@@ -213,17 +215,36 @@ extern "x86-interrupt" fn ata_interrupt_handler(_stack_frame: InterruptStackFram
     }
 }
 
-extern "x86-interrupt" fn syscall_handler(_stack_frame: InterruptStackFrame) {
-    let (rax, rdi, rsi, rdx): (u64, u64, u64, u64);
-    unsafe {
-        core::arch::asm!(
-            "",
-            out("rax") rax,
-            out("rdi") rdi,
-            out("rsi") rsi,
-            out("rdx") rdx,
-            options(nomem, nostack, preserves_flags)
-        );
-    }
-    crate::syscall::dispatch(rax, rdi, rsi, rdx);
+extern "C" fn syscall_dispatch_trampoline(rax: u64, rdi: u64, rsi: u64, rdx: u64) -> u64 {
+    crate::syscall::dispatch(rax, rdi, rsi, rdx)
+}
+
+#[unsafe(naked)]
+unsafe extern "C" fn syscall_entry_stub() {
+    core::arch::naked_asm!(
+        "push rcx",
+        "push r11",
+        "push r10",
+        "push r9",
+        "push r8",
+        "push rdx",
+        "push rsi",
+        "push rdi",
+        // Move syscall args into SysV ABI registers: (rdi=rax, rsi=rdi, rdx=rsi, rcx=rdx)
+        "mov rcx, rdx",
+        "mov rdx, rsi",
+        "mov rsi, rdi",
+        "mov rdi, rax",
+        "call {dispatch}",
+        "pop rdi",
+        "pop rsi",
+        "pop rdx",
+        "pop r8",
+        "pop r9",
+        "pop r10",
+        "pop r11",
+        "pop rcx",
+        "iretq",
+        dispatch = sym syscall_dispatch_trampoline,
+    );
 }
