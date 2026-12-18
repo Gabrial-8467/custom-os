@@ -95,8 +95,12 @@ pub fn handle_byte(byte: u8) -> Option<(i32, i32, bool)> {
             let dy = state.bytes[2] as i8 as i32;
             let left_click = (state.bytes[0] & 0x01) != 0;
 
-            state.x = (state.x + dx).clamp(0, 1279);
-            state.y = (state.y - dy).clamp(0, 719);
+            let (width, height) = crate::framebuffer::dimensions().unwrap_or((1280, 720));
+            let max_x = (width as i32).saturating_sub(1).max(0);
+            let max_y = (height as i32).saturating_sub(1).max(0);
+
+            state.x = (state.x + dx).clamp(0, max_x);
+            state.y = (state.y - dy).clamp(0, max_y);
 
             Some((state.x, state.y, left_click))
         }

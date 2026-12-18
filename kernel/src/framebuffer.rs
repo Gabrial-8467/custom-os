@@ -133,6 +133,13 @@ impl fmt::Write for FrameBufferWriter {
     }
 }
 
+pub fn dimensions() -> Option<(usize, usize)> {
+    WRITER
+        .lock()
+        .as_ref()
+        .map(|w| (w.info.width, w.info.height))
+}
+
 pub fn _print(args: fmt::Arguments) {
     use core::fmt::Write;
     if let Some(writer) = WRITER.lock().as_mut() {

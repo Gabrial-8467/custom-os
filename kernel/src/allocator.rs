@@ -1,4 +1,7 @@
-use linked_list_allocator::LockedHeap;
+use core::alloc::{GlobalAlloc, Layout};
+use core::ptr::NonNull;
+use linked_list_allocator::Heap;
+use crate::sync::IrqSpinLock;
 use x86_64::structures::paging::mapper::MapToError;
 use x86_64::structures::paging::{FrameAllocator, Mapper, Page, PageTableFlags, Size4KiB};
 use x86_64::VirtAddr;
@@ -6,8 +9,28 @@ use x86_64::VirtAddr;
 pub const HEAP_START: usize = 0x_4444_4444_0000;
 pub const HEAP_SIZE: usize = 1024 * 1024; // 1 MiB
 
+struct IrqLockedHeap(IrqSpinLock<Heap>);
+
+unsafe impl GlobalAlloc for IrqLockedHeap {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        self.0
+            .lock()
+            .allocate_first_fit(layout)
+            .ok()
+            .map_or(core::ptr::null_mut(), |nn| nn.as_ptr())
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        if let Some(nn) = NonNull::new(ptr) {
+            unsafe {
+                self.0.lock().deallocate(nn, layout);
+            }
+        }
+    }
+}
+
 #[global_allocator]
-static ALLOCATOR: LockedHeap = LockedHeap::empty();
+static ALLOCATOR: IrqLockedHeap = IrqLockedHeap(IrqSpinLock::new(Heap::empty()));
 
 pub fn init_heap(
     mapper: &mut impl Mapper<Size4KiB>,
@@ -32,7 +55,7 @@ pub fn init_heap(
     }
 
     unsafe {
-        ALLOCATOR.lock().init(HEAP_START as *mut u8, HEAP_SIZE);
+        ALLOCATOR.0.lock().init(HEAP_START as *mut u8, HEAP_SIZE);
     }
 
     Ok(())

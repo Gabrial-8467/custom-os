@@ -166,12 +166,14 @@ extern "x86-interrupt" fn timer_interrupt_handler(_stack_frame: InterruptStackFr
     unsafe {
         PICS.lock().notify_end_of_interrupt(PIC_1_OFFSET);
     }
-    let next_switch = crate::thread::SCHEDULER.lock().schedule_next();
-    if let Some((old_ctx, new_ctx)) = next_switch {
-        unsafe {
-            crate::thread::switch_context(old_ctx, new_ctx);
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        let next_switch = crate::thread::SCHEDULER.lock().schedule_next();
+        if let Some((old_ctx, new_ctx)) = next_switch {
+            unsafe {
+                crate::thread::switch_context(old_ctx, new_ctx);
+            }
         }
-    }
+    });
 }
 
 extern "x86-interrupt" fn keyboard_interrupt_handler(_stack_frame: InterruptStackFrame) {

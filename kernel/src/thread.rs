@@ -100,7 +100,7 @@ impl PreemptiveScheduler {
     ) -> bool {
         match self.current.as_ref() {
             Some(thread) => thread.caps.check(cap_id, kind, required),
-            None => false,
+            None => true,
         }
     }
 
