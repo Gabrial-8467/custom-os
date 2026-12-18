@@ -1,1 +1,0 @@
-/home/gabrialdeora/custom-os/target/x86_64-unknown-none/debug/custom-os: /home/gabrialdeora/custom-os/src/main.rs /home/gabrialdeora/custom-os/src/serial.rs /home/gabrialdeora/custom-os/src/vga_buffer.rs

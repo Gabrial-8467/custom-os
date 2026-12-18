@@ -5,18 +5,28 @@ use crate::sync::IrqSpinLock;
 
 pub static VFS: IrqSpinLock<RamFs> = IrqSpinLock::new(RamFs::new());
 
+const MAX_VFS_BYTES: usize = 512 * 1024;
+
 pub struct RamFs {
     files: BTreeMap<String, Vec<u8>>,
+    total_bytes: usize,
 }
 
 impl RamFs {
     pub const fn new() -> Self {
         Self {
             files: BTreeMap::new(),
+            total_bytes: 0,
         }
     }
 
     pub fn write_file(&mut self, path: &str, data: &[u8]) {
+        let old_len = self.files.get(path).map_or(0, |v| v.len());
+        let new_total = self.total_bytes.saturating_sub(old_len).saturating_add(data.len());
+        if new_total > MAX_VFS_BYTES {
+            return;
+        }
+        self.total_bytes = new_total;
         self.files.insert(path.to_string(), data.to_vec());
     }
 
