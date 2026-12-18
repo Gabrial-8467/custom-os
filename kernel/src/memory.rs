@@ -1,8 +1,7 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 use bootloader_api::info::{MemoryRegionKind, MemoryRegions};
 use x86_64::registers::control::Cr3;
-use x86_64::structures::paging::mapper::TranslateResult;
-use x86_64::structures::paging::{FrameAllocator, OffsetPageTable, PageTable, PageTableFlags, PhysFrame, Size4KiB, Translate};
+use x86_64::structures::paging::{FrameAllocator, OffsetPageTable, PageTable, PageTableFlags, PhysFrame, Size4KiB};
 use x86_64::{PhysAddr, VirtAddr};
 
 static PHYSICAL_MEMORY_OFFSET: AtomicU64 = AtomicU64::new(0);
@@ -34,17 +33,45 @@ fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> b
     let Some(end) = start.checked_add(len as u64) else {
         return false;
     };
+    let (l4_frame, _) = Cr3::read();
     let phys_offset = VirtAddr::new(offset_u64);
-    let mapper = unsafe { OffsetPageTable::new(active_level_4_table(phys_offset), phys_offset) };
+    let l4_ptr = (phys_offset + l4_frame.start_address().as_u64()).as_ptr::<PageTable>();
+    let l4_table = unsafe { &*l4_ptr };
     let mut addr = start & !0xFFF;
     while addr < end {
-        match mapper.translate(VirtAddr::new(addr)) {
-            TranslateResult::Mapped { flags, .. } => {
-                if !flags.contains(required_flags) {
-                    return false;
-                }
-            }
-            _ => return false,
+        let vaddr = VirtAddr::new(addr);
+        let p4 = &l4_table[vaddr.p4_index()];
+        if !p4.flags().contains(required_flags) {
+            return false;
+        }
+        let p3_ptr = (phys_offset + p4.addr().as_u64()).as_ptr::<PageTable>();
+        let p3 = unsafe { &(&*p3_ptr)[vaddr.p3_index()] };
+        if !p3.flags().contains(required_flags) {
+            return false;
+        }
+        if p3.flags().contains(PageTableFlags::HUGE_PAGE) {
+            addr = match addr.checked_add(4096) {
+                Some(next) => next,
+                None => break,
+            };
+            continue;
+        }
+        let p2_ptr = (phys_offset + p3.addr().as_u64()).as_ptr::<PageTable>();
+        let p2 = unsafe { &(&*p2_ptr)[vaddr.p2_index()] };
+        if !p2.flags().contains(required_flags) {
+            return false;
+        }
+        if p2.flags().contains(PageTableFlags::HUGE_PAGE) {
+            addr = match addr.checked_add(4096) {
+                Some(next) => next,
+                None => break,
+            };
+            continue;
+        }
+        let p1_ptr = (phys_offset + p2.addr().as_u64()).as_ptr::<PageTable>();
+        let p1 = unsafe { &(&*p1_ptr)[vaddr.p1_index()] };
+        if !p1.flags().contains(required_flags) {
+            return false;
         }
         addr = match addr.checked_add(4096) {
             Some(next) => next,

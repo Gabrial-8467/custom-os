@@ -122,8 +122,19 @@ extern "x86-interrupt" fn page_fault_handler(
     use x86_64::registers::control::Cr2;
     serial_println!("EXCEPTION: PAGE FAULT at {:?} ({:?})", Cr2::read(), error_code);
     if error_code.contains(PageFaultErrorCode::USER_MODE) {
-        crate::thread::SCHEDULER.lock().exit_current();
-        return;
+        x86_64::instructions::interrupts::without_interrupts(|| {
+            let mut sched = crate::thread::SCHEDULER.lock();
+            sched.exit_current();
+            if let Some((old_ctx, new_ctx)) = sched.schedule_next() {
+                drop(sched);
+                unsafe {
+                    crate::thread::switch_context(old_ctx, new_ctx);
+                }
+            }
+        });
+        loop {
+            x86_64::instructions::hlt();
+        }
     }
     fb_println!("EXCEPTION: PAGE FAULT at {:?}\n{:#?}", Cr2::read(), stack_frame);
     loop {
