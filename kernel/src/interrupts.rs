@@ -37,14 +37,16 @@ static GDT: spin::Lazy<(GlobalDescriptorTable, Selectors)> = spin::Lazy::new(|| 
     let code_selector = gdt.append(Descriptor::kernel_code_segment());
     let data_selector = gdt.append(Descriptor::kernel_data_segment());
     let tss_selector = gdt.append(Descriptor::tss_segment(&TSS));
-    let _user_data_selector = gdt.append(Descriptor::user_data_segment());
-    let _user_code_selector = gdt.append(Descriptor::user_code_segment());
+    let user_data_selector = gdt.append(Descriptor::user_data_segment());
+    let user_code_selector = gdt.append(Descriptor::user_code_segment());
     (
         gdt,
         Selectors {
             code_selector,
             data_selector,
             tss_selector,
+            user_data_selector,
+            user_code_selector,
         },
     )
 });
@@ -53,6 +55,8 @@ struct Selectors {
     code_selector: SegmentSelector,
     data_selector: SegmentSelector,
     tss_selector: SegmentSelector,
+    user_data_selector: SegmentSelector,
+    user_code_selector: SegmentSelector,
 }
 
 static IDT: spin::Lazy<InterruptDescriptorTable> = spin::Lazy::new(|| {
@@ -117,10 +121,39 @@ extern "x86-interrupt" fn page_fault_handler(
 
 pub static TICKS: AtomicU64 = AtomicU64::new(0);
 
+/// Transitions the CPU to Ring 3 user-space at `entry_rip` with stack `user_rsp`.
+///
+/// # Safety
+/// `entry_rip` and `user_rsp` must point to valid, user-accessible mapped memory.
+#[allow(dead_code)]
+pub unsafe fn enter_userspace(entry_rip: u64, user_rsp: u64) -> ! {
+    let user_cs = (GDT.1.user_code_selector.0 | 3) as u64;
+    let user_ds = (GDT.1.user_data_selector.0 | 3) as u64;
+    core::arch::asm!(
+        "push {ds}",
+        "push {rsp_val}",
+        "push 0x202",
+        "push {cs}",
+        "push {rip_val}",
+        "iretq",
+        ds = in(reg) user_ds,
+        rsp_val = in(reg) user_rsp,
+        cs = in(reg) user_cs,
+        rip_val = in(reg) entry_rip,
+        options(noreturn)
+    );
+}
+
 extern "x86-interrupt" fn timer_interrupt_handler(_stack_frame: InterruptStackFrame) {
     TICKS.fetch_add(1, Ordering::Relaxed);
     unsafe {
         PICS.lock().notify_end_of_interrupt(PIC_1_OFFSET);
+    }
+    let next_switch = crate::thread::SCHEDULER.lock().schedule_next();
+    if let Some((old_ctx, new_ctx)) = next_switch {
+        unsafe {
+            crate::thread::switch_context(old_ctx, new_ctx);
+        }
     }
 }
 

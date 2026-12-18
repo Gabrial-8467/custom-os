@@ -8,12 +8,14 @@ mod allocator;
 mod ata;
 mod framebuffer;
 mod interrupts;
+mod ipc;
 mod memory;
 mod mouse;
 mod serial;
 mod sync;
 mod syscall;
 mod task;
+mod thread;
 mod vfs;
 
 use alloc::vec::Vec;
