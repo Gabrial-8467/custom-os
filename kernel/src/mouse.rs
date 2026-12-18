@@ -1,7 +1,7 @@
-use spin::Mutex;
+use crate::sync::IrqSpinLock;
 use x86_64::instructions::port::Port;
 
-static MOUSE_STATE: Mutex<MouseState> = Mutex::new(MouseState {
+static MOUSE_STATE: IrqSpinLock<MouseState> = IrqSpinLock::new(MouseState {
     cycle: 0,
     bytes: [0; 3],
     x: 640,

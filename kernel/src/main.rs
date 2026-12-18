@@ -11,6 +11,7 @@ mod interrupts;
 mod memory;
 mod mouse;
 mod serial;
+mod sync;
 mod syscall;
 mod task;
 mod vfs;

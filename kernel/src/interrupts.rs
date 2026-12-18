@@ -2,7 +2,7 @@ use crate::{fb_print, fb_println, serial_println};
 use core::sync::atomic::{AtomicU64, Ordering};
 use pc_keyboard::{layouts, DecodedKey, HandleControl, Keyboard, ScancodeSet1};
 use pic8259::ChainedPics;
-use spin::Mutex;
+use crate::sync::IrqSpinLock;
 use x86_64::instructions::port::Port;
 use x86_64::structures::gdt::{Descriptor, GlobalDescriptorTable, SegmentSelector};
 use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode};
@@ -14,10 +14,10 @@ pub const PIC_2_OFFSET: u8 = PIC_1_OFFSET + 8;
 
 const DOUBLE_FAULT_IST_INDEX: u16 = 0;
 
-pub static PICS: Mutex<ChainedPics> =
-    Mutex::new(unsafe { ChainedPics::new(PIC_1_OFFSET, PIC_2_OFFSET) });
+pub static PICS: IrqSpinLock<ChainedPics> =
+    IrqSpinLock::new(unsafe { ChainedPics::new(PIC_1_OFFSET, PIC_2_OFFSET) });
 
-static KEYBOARD: Mutex<Keyboard<layouts::Us104Key, ScancodeSet1>> = Mutex::new(
+static KEYBOARD: IrqSpinLock<Keyboard<layouts::Us104Key, ScancodeSet1>> = IrqSpinLock::new(
     Keyboard::new(ScancodeSet1::new(), layouts::Us104Key, HandleControl::Ignore),
 );
 

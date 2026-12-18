@@ -1,14 +1,14 @@
 use bootloader_api::info::{FrameBuffer, FrameBufferInfo, PixelFormat};
 use core::fmt;
 use noto_sans_mono_bitmap::{get_raster, FontWeight, RasterHeight};
-use spin::Mutex;
+use crate::sync::IrqSpinLock;
 
 const LINE_SPACING: usize = 2;
 const LETTER_SPACING: usize = 0;
 const BORDER_PADDING: usize = 12;
 const FONT_HEIGHT: RasterHeight = RasterHeight::Size16;
 
-pub static WRITER: Mutex<Option<FrameBufferWriter>> = Mutex::new(None);
+pub static WRITER: IrqSpinLock<Option<FrameBufferWriter>> = IrqSpinLock::new(None);
 
 pub fn init(framebuffer: &'static mut FrameBuffer) {
     let info = framebuffer.info();
@@ -135,11 +135,9 @@ impl fmt::Write for FrameBufferWriter {
 
 pub fn _print(args: fmt::Arguments) {
     use core::fmt::Write;
-    x86_64::instructions::interrupts::without_interrupts(|| {
-        if let Some(writer) = WRITER.lock().as_mut() {
-            writer.write_fmt(args).unwrap();
-        }
-    });
+    if let Some(writer) = WRITER.lock().as_mut() {
+        writer.write_fmt(args).unwrap();
+    }
 }
 
 #[macro_export]

@@ -1,9 +1,9 @@
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use spin::Mutex;
+use crate::sync::IrqSpinLock;
 
-pub static VFS: Mutex<RamFs> = Mutex::new(RamFs::new());
+pub static VFS: IrqSpinLock<RamFs> = IrqSpinLock::new(RamFs::new());
 
 pub struct RamFs {
     files: BTreeMap<String, Vec<u8>>,
