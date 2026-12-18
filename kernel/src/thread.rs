@@ -104,6 +104,12 @@ impl PreemptiveScheduler {
         }
     }
 
+    pub fn exit_current(&mut self) {
+        if let Some(ref mut thread) = self.current {
+            thread.state = ThreadState::Exited;
+        }
+    }
+
     /// Picks the next ready thread and returns raw pointers to `(old_ctx, new_ctx)`
     /// if a context switch should occur.
     pub fn schedule_next(&mut self) -> Option<(*mut CpuContext, *const CpuContext)> {

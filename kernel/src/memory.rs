@@ -53,6 +53,7 @@ pub struct BootInfoFrameAllocator {
     memory_map: &'static MemoryRegions,
     region_idx: usize,
     frame_offset: u64,
+    free_list: alloc::vec::Vec<PhysFrame>,
 }
 
 impl BootInfoFrameAllocator {
@@ -61,12 +62,20 @@ impl BootInfoFrameAllocator {
             memory_map,
             region_idx: 0,
             frame_offset: 0,
+            free_list: alloc::vec::Vec::new(),
         }
+    }
+
+    pub fn deallocate_frame(&mut self, frame: PhysFrame) {
+        self.free_list.push(frame);
     }
 }
 
 unsafe impl FrameAllocator<Size4KiB> for BootInfoFrameAllocator {
     fn allocate_frame(&mut self) -> Option<PhysFrame> {
+        if let Some(frame) = self.free_list.pop() {
+            return Some(frame);
+        }
         while self.region_idx < self.memory_map.len() {
             let region = &self.memory_map[self.region_idx];
             if region.kind == MemoryRegionKind::Usable {

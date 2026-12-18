@@ -55,7 +55,10 @@ pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, arg3: u64) -> u64 {
                 u64::MAX
             }
         }
-        SYS_EXIT => 0,
+        SYS_EXIT => {
+            crate::thread::SCHEDULER.lock().exit_current();
+            0
+        }
         _ => u64::MAX,
     }
 }
