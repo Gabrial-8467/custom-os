@@ -1,7 +1,9 @@
-use core::sync::atomic::{AtomicU64, Ordering};
 use bootloader_api::info::{MemoryRegionKind, MemoryRegions};
+use core::sync::atomic::{AtomicU64, Ordering};
 use x86_64::registers::control::Cr3;
-use x86_64::structures::paging::{FrameAllocator, OffsetPageTable, PageTable, PageTableFlags, PhysFrame, Size4KiB};
+use x86_64::structures::paging::{
+    FrameAllocator, OffsetPageTable, PageTable, PageTableFlags, PhysFrame, Size4KiB,
+};
 use x86_64::{PhysAddr, VirtAddr};
 
 static PHYSICAL_MEMORY_OFFSET: AtomicU64 = AtomicU64::new(0);
@@ -13,7 +15,11 @@ pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static>
 }
 
 pub fn is_user_readable(start: u64, len: usize) -> bool {
-    check_user_pages(start, len, PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE)
+    check_user_pages(
+        start,
+        len,
+        PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE,
+    )
 }
 
 #[allow(dead_code)]

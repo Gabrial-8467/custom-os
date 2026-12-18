@@ -1,7 +1,7 @@
+use crate::sync::IrqSpinLock;
 use bootloader_api::info::{FrameBuffer, FrameBufferInfo, PixelFormat};
 use core::fmt;
 use noto_sans_mono_bitmap::{get_raster, FontWeight, RasterHeight};
-use crate::sync::IrqSpinLock;
 
 const LINE_SPACING: usize = 2;
 const LETTER_SPACING: usize = 0;

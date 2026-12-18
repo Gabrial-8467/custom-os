@@ -69,7 +69,8 @@ fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
             .expect("physical_memory_offset not provided"),
     );
     let mut mapper = unsafe { memory::init(phys_mem_offset) };
-    let mut frame_allocator = unsafe { memory::BootInfoFrameAllocator::init(&boot_info.memory_regions) };
+    let mut frame_allocator =
+        unsafe { memory::BootInfoFrameAllocator::init(&boot_info.memory_regions) };
 
     allocator::init_heap(&mut mapper, &mut frame_allocator).expect("heap initialization failed");
     fb_println!("[OK] Physical memory & 100 KiB kernel heap initialized");
@@ -96,7 +97,7 @@ fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
     let mut scheduler = task::Scheduler::new();
     scheduler.spawn(task::Task::new("boot-task", async {
         fb_println!("[OK] Task scheduler running (task 1)");
-    syscall::sys_write("[OK] Syscall interface (int 0x80) & Ring 3 GDT ready\n");
+        syscall::sys_write("[OK] Syscall interface (int 0x80) & Ring 3 GDT ready\n");
     }));
     scheduler.spawn(task::Task::new("idle-task", async {
         fb_println!("[OK] Background task active (task 2)");

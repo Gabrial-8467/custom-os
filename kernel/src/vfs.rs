@@ -1,7 +1,7 @@
+use crate::sync::IrqSpinLock;
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use crate::sync::IrqSpinLock;
 
 pub static VFS: IrqSpinLock<RamFs> = IrqSpinLock::new(RamFs::new());
 
@@ -29,7 +29,10 @@ impl RamFs {
             return;
         }
         let old_len = self.files.get(path).map_or(0, |v| v.len());
-        let new_total = self.total_bytes.saturating_sub(old_len).saturating_add(data.len());
+        let new_total = self
+            .total_bytes
+            .saturating_sub(old_len)
+            .saturating_add(data.len());
         if new_total > MAX_VFS_BYTES {
             return;
         }

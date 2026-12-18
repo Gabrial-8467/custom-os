@@ -118,7 +118,10 @@ impl PreemptiveScheduler {
         let mut prev = self.current.take();
         if let Some(ref mut p) = prev {
             let canary = u64::from_le_bytes(p._stack[..8].try_into().unwrap());
-            assert_eq!(canary, STACK_CANARY, "Kernel thread stack overflow detected");
+            assert_eq!(
+                canary, STACK_CANARY,
+                "Kernel thread stack overflow detected"
+            );
             if p.state == ThreadState::Running {
                 p.state = ThreadState::Ready;
             }
@@ -138,7 +141,17 @@ impl PreemptiveScheduler {
             }
         }
 
-        None
+        static mut SCRATCH_CTX: CpuContext = CpuContext {
+            r15: 0,
+            r14: 0,
+            r13: 0,
+            r12: 0,
+            rbx: 0,
+            rbp: 0,
+            rsp: 0,
+            rip: 0,
+        };
+        Some((&raw mut SCRATCH_CTX, new_ctx_ptr))
     }
 }
 

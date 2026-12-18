@@ -1,8 +1,8 @@
+use crate::sync::IrqSpinLock;
 use crate::{fb_print, fb_println, serial_println};
 use core::sync::atomic::{AtomicU64, Ordering};
 use pc_keyboard::{layouts, DecodedKey, HandleControl, Keyboard, ScancodeSet1};
 use pic8259::ChainedPics;
-use crate::sync::IrqSpinLock;
 use x86_64::instructions::port::Port;
 use x86_64::structures::gdt::{Descriptor, GlobalDescriptorTable, SegmentSelector};
 use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode};
@@ -17,9 +17,12 @@ const DOUBLE_FAULT_IST_INDEX: u16 = 0;
 pub static PICS: IrqSpinLock<ChainedPics> =
     IrqSpinLock::new(unsafe { ChainedPics::new(PIC_1_OFFSET, PIC_2_OFFSET) });
 
-static KEYBOARD: IrqSpinLock<Keyboard<layouts::Us104Key, ScancodeSet1>> = IrqSpinLock::new(
-    Keyboard::new(ScancodeSet1::new(), layouts::Us104Key, HandleControl::Ignore),
-);
+static KEYBOARD: IrqSpinLock<Keyboard<layouts::Us104Key, ScancodeSet1>> =
+    IrqSpinLock::new(Keyboard::new(
+        ScancodeSet1::new(),
+        layouts::Us104Key,
+        HandleControl::Ignore,
+    ));
 
 static TSS: spin::Lazy<TaskStateSegment> = spin::Lazy::new(|| {
     let mut tss = TaskStateSegment::new();
@@ -120,7 +123,11 @@ extern "x86-interrupt" fn page_fault_handler(
     error_code: PageFaultErrorCode,
 ) {
     use x86_64::registers::control::Cr2;
-    serial_println!("EXCEPTION: PAGE FAULT at {:?} ({:?})", Cr2::read(), error_code);
+    serial_println!(
+        "EXCEPTION: PAGE FAULT at {:?} ({:?})",
+        Cr2::read(),
+        error_code
+    );
     if error_code.contains(PageFaultErrorCode::USER_MODE) {
         x86_64::instructions::interrupts::without_interrupts(|| {
             let mut sched = crate::thread::SCHEDULER.lock();
@@ -136,7 +143,11 @@ extern "x86-interrupt" fn page_fault_handler(
             x86_64::instructions::hlt();
         }
     }
-    fb_println!("EXCEPTION: PAGE FAULT at {:?}\n{:#?}", Cr2::read(), stack_frame);
+    fb_println!(
+        "EXCEPTION: PAGE FAULT at {:?}\n{:#?}",
+        Cr2::read(),
+        stack_frame
+    );
     loop {
         x86_64::instructions::hlt();
     }

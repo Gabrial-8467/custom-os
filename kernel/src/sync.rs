@@ -54,13 +54,17 @@ impl<T> Deref for IrqSpinLockGuard<'_, T> {
     type Target = T;
 
     fn deref(&self) -> &Self::Target {
-        self.guard.as_ref().expect("IrqSpinLockGuard already dropped")
+        self.guard
+            .as_ref()
+            .expect("IrqSpinLockGuard already dropped")
     }
 }
 
 impl<T> DerefMut for IrqSpinLockGuard<'_, T> {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        self.guard.as_mut().expect("IrqSpinLockGuard already dropped")
+        self.guard
+            .as_mut()
+            .expect("IrqSpinLockGuard already dropped")
     }
 }
 
