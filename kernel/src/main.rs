@@ -11,6 +11,7 @@ mod interrupts;
 mod ipc;
 mod memory;
 mod mouse;
+mod security;
 mod serial;
 mod sync;
 mod syscall;
