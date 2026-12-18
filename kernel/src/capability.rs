@@ -35,6 +35,10 @@ impl CapId {
         static NEXT_CAP: AtomicU64 = AtomicU64::new(1);
         Self(NEXT_CAP.fetch_add(1, Ordering::Relaxed))
     }
+
+    pub const fn from_raw(raw: u64) -> Self {
+        Self(raw)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

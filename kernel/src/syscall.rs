@@ -1,5 +1,6 @@
+use crate::capability::{CapId, Permissions, ResourceKind};
 use crate::fb_print;
-use core::slice;
+use crate::thread::SCHEDULER;
 
 const USER_SPACE_END: u64 = 0x0000_8000_0000_0000;
 
@@ -23,9 +24,16 @@ fn copy_from_user(ptr: *const u8, len: usize, out: &mut [u8; 4096]) -> Option<us
     Some(len)
 }
 
-pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, _arg3: u64) -> u64 {
+pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, arg3: u64) -> u64 {
     match syscall_num {
         SYS_WRITE => {
+            let cap_id = CapId::from_raw(arg3);
+            if !SCHEDULER
+                .lock()
+                .check_current_cap(cap_id, ResourceKind::Vfs, Permissions::WRITE)
+            {
+                return u64::MAX;
+            }
             let ptr = arg1 as *const u8;
             let len = arg2 as usize;
             let mut kbuf = [0u8; 4096];

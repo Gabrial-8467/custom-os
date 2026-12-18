@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use core::arch::naked_asm;
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use crate::capability::CapTable;
+use crate::capability::{CapId, CapTable, Permissions, ResourceKind};
 use crate::sync::IrqSpinLock;
 
 const DEFAULT_STACK_SIZE: usize = 16 * 1024;
@@ -86,6 +86,20 @@ impl PreemptiveScheduler {
 
     pub fn spawn(&mut self, thread: Thread) {
         self.ready_queue.push_back(Box::new(thread));
+    }
+
+    /// Checks whether the currently running thread holds `required` permissions
+    /// for `kind` via `cap_id`. Returns `true` if no thread is active yet (early boot).
+    pub fn check_current_cap(
+        &self,
+        cap_id: CapId,
+        kind: ResourceKind,
+        required: Permissions,
+    ) -> bool {
+        match self.current.as_ref() {
+            Some(thread) => thread.caps.check(cap_id, kind, required),
+            None => true,
+        }
     }
 
     /// Picks the next ready thread and returns raw pointers to `(old_ctx, new_ctx)`
