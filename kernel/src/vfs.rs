@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 pub static VFS: IrqSpinLock<RamFs> = IrqSpinLock::new(RamFs::new());
 
 const MAX_VFS_BYTES: usize = 512 * 1024;
+const MAX_VFS_FILES: usize = 256;
 
 pub struct RamFs {
     files: BTreeMap<String, Vec<u8>>,
@@ -28,11 +29,19 @@ impl RamFs {
         if !Self::is_valid_path(path) {
             return;
         }
-        let old_len = self.files.get(path).map_or(0, |v| v.len());
+        let is_new = !self.files.contains_key(path);
+        if is_new && self.files.len() >= MAX_VFS_FILES {
+            return;
+        }
+        let old_len = self
+            .files
+            .get(path)
+            .map_or(0, |v| v.len().saturating_add(path.len()));
+        let new_entry_len = data.len().saturating_add(path.len());
         let new_total = self
             .total_bytes
             .saturating_sub(old_len)
-            .saturating_add(data.len());
+            .saturating_add(new_entry_len);
         if new_total > MAX_VFS_BYTES {
             return;
         }

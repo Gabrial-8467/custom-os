@@ -14,10 +14,14 @@ pub fn is_smap_enabled() -> bool {
 /// - `SMEP` (Supervisor Mode Execution Prevention) in `CR4`
 /// - `SMAP` (Supervisor Mode Access Prevention) in `CR4`
 pub fn init_security_features() {
-    unsafe {
-        Efer::update(|flags| {
-            flags.insert(EferFlags::NO_EXECUTE_ENABLE);
-        });
+    let ext_cpuid = __cpuid_count(0x8000_0001, 0);
+    let has_nx = (ext_cpuid.edx & (1 << 20)) != 0;
+    if has_nx {
+        unsafe {
+            Efer::update(|flags| {
+                flags.insert(EferFlags::NO_EXECUTE_ENABLE);
+            });
+        }
     }
 
     let cpuid7 = __cpuid_count(7, 0);

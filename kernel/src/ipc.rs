@@ -4,6 +4,7 @@ use core::sync::atomic::{AtomicBool, Ordering};
 use crate::sync::IrqSpinLock;
 
 const DEFAULT_PIPE_CAPACITY: usize = 4096;
+const MAX_PIPE_CAPACITY: usize = 64 * 1024;
 
 /// A bounded, IRQ-safe byte pipe for inter-task/inter-thread communication.
 pub struct Pipe {
@@ -20,9 +21,10 @@ impl Pipe {
 
     /// Creates a new `Pipe` with the given byte capacity.
     pub fn with_capacity(capacity: usize) -> Self {
+        let bounded = capacity.min(MAX_PIPE_CAPACITY);
         Self {
-            buffer: IrqSpinLock::new(VecDeque::with_capacity(capacity)),
-            capacity,
+            buffer: IrqSpinLock::new(VecDeque::with_capacity(bounded)),
+            capacity: bounded,
             closed: AtomicBool::new(false),
         }
     }
