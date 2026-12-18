@@ -50,6 +50,10 @@ pub fn read_sector(lba: u32, buffer: &mut [u8; 512]) -> Result<(), &'static str>
 
 #[allow(dead_code)]
 pub fn read_sectors(start_lba: u32, count: u8, buffer: &mut [u8]) -> Result<(), &'static str> {
+    let end_lba = start_lba.checked_add(count as u32).ok_or("LBA overflow")?;
+    if end_lba > 0x1000_0000 {
+        return Err("LBA28 out of range");
+    }
     if buffer.len() < (count as usize) * 512 {
         return Err("Buffer too small");
     }
@@ -111,6 +115,10 @@ pub fn write_sector(lba: u32, buffer: &[u8; 512]) -> Result<(), &'static str> {
 
 #[allow(dead_code)]
 pub fn write_sectors(start_lba: u32, count: u8, buffer: &[u8]) -> Result<(), &'static str> {
+    let end_lba = start_lba.checked_add(count as u32).ok_or("LBA overflow")?;
+    if end_lba > 0x1000_0000 {
+        return Err("LBA28 out of range");
+    }
     if buffer.len() < (count as usize) * 512 {
         return Err("Buffer too small");
     }

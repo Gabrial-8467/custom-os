@@ -47,16 +47,17 @@ fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> b
     while addr < end {
         let vaddr = VirtAddr::new(addr);
         let p4 = &l4_table[vaddr.p4_index()];
-        if !p4.flags().contains(required_flags) {
+        if !p4.flags().contains(PageTableFlags::PRESENT) || !p4.flags().contains(required_flags) {
             return false;
         }
         let p3_ptr = (phys_offset + p4.addr().as_u64()).as_ptr::<PageTable>();
         let p3 = unsafe { &(&*p3_ptr)[vaddr.p3_index()] };
-        if !p3.flags().contains(required_flags) {
+        if !p3.flags().contains(PageTableFlags::PRESENT) || !p3.flags().contains(required_flags) {
             return false;
         }
         if p3.flags().contains(PageTableFlags::HUGE_PAGE) {
-            addr = match addr.checked_add(4096) {
+            const ONE_GIB: u64 = 1024 * 1024 * 1024;
+            addr = match (addr & !(ONE_GIB - 1)).checked_add(ONE_GIB) {
                 Some(next) => next,
                 None => break,
             };
@@ -64,11 +65,12 @@ fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> b
         }
         let p2_ptr = (phys_offset + p3.addr().as_u64()).as_ptr::<PageTable>();
         let p2 = unsafe { &(&*p2_ptr)[vaddr.p2_index()] };
-        if !p2.flags().contains(required_flags) {
+        if !p2.flags().contains(PageTableFlags::PRESENT) || !p2.flags().contains(required_flags) {
             return false;
         }
         if p2.flags().contains(PageTableFlags::HUGE_PAGE) {
-            addr = match addr.checked_add(4096) {
+            const TWO_MIB: u64 = 2 * 1024 * 1024;
+            addr = match (addr & !(TWO_MIB - 1)).checked_add(TWO_MIB) {
                 Some(next) => next,
                 None => break,
             };
@@ -113,7 +115,9 @@ impl BootInfoFrameAllocator {
     }
 
     pub fn deallocate_frame(&mut self, frame: PhysFrame) {
-        self.free_list.push(frame);
+        if !self.free_list.contains(&frame) {
+            self.free_list.push(frame);
+        }
     }
 }
 
