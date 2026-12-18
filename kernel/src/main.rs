@@ -34,6 +34,7 @@ pub static BOOTLOADER_CONFIG: BootloaderConfig = {
 entry_point!(kernel_main, config = &BOOTLOADER_CONFIG);
 
 fn kernel_main(boot_info: &'static mut BootInfo) -> ! {
+    security::init_security_features();
     serial::init();
     serial_println!("Custom OS booting...");
 

@@ -6,7 +6,7 @@ const USER_SPACE_END: u64 = 0x0000_8000_0000_0000;
 pub const SYS_WRITE: u64 = 1;
 pub const SYS_EXIT: u64 = 60;
 
-fn validate_user_slice(ptr: *const u8, len: usize) -> Option<&'static [u8]> {
+fn copy_from_user(ptr: *const u8, len: usize, out: &mut [u8; 4096]) -> Option<usize> {
     if ptr.is_null() || len == 0 || len > 4096 {
         return None;
     }
@@ -15,7 +15,12 @@ fn validate_user_slice(ptr: *const u8, len: usize) -> Option<&'static [u8]> {
     if end > USER_SPACE_END || x86_64::VirtAddr::try_new(start).is_err() {
         return None;
     }
-    Some(unsafe { slice::from_raw_parts(ptr, len) })
+    unsafe {
+        core::arch::asm!("stac", options(nostack, nomem));
+        core::ptr::copy_nonoverlapping(ptr, out.as_mut_ptr(), len);
+        core::arch::asm!("clac", options(nostack, nomem));
+    }
+    Some(len)
 }
 
 pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, _arg3: u64) -> u64 {
@@ -23,12 +28,13 @@ pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, _arg3: u64) -> u64 {
         SYS_WRITE => {
             let ptr = arg1 as *const u8;
             let len = arg2 as usize;
-            let Some(bytes) = validate_user_slice(ptr, len) else {
+            let mut kbuf = [0u8; 4096];
+            let Some(copied) = copy_from_user(ptr, len, &mut kbuf) else {
                 return u64::MAX;
             };
-            if let Ok(s) = core::str::from_utf8(bytes) {
+            if let Ok(s) = core::str::from_utf8(&kbuf[..copied]) {
                 fb_print!("{}", s);
-                len as u64
+                copied as u64
             } else {
                 u64::MAX
             }
