@@ -247,12 +247,16 @@ unsafe extern "C" fn syscall_entry_stub() {
         "push rdx",
         "push rsi",
         "push rdi",
+        "cld",
+        // Align stack to 16 bytes for SysV ABI call
+        "sub rsp, 8",
         // Move syscall args into SysV ABI registers: (rdi=rax, rsi=rdi, rdx=rsi, rcx=rdx)
         "mov rcx, rdx",
         "mov rdx, rsi",
         "mov rsi, rdi",
         "mov rdi, rax",
         "call {dispatch}",
+        "add rsp, 8",
         "pop rdi",
         "pop rsi",
         "pop rdx",

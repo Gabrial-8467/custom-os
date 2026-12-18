@@ -14,6 +14,19 @@ pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static>
 }
 
 pub fn is_user_readable(start: u64, len: usize) -> bool {
+    check_user_pages(start, len, PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE)
+}
+
+#[allow(dead_code)]
+pub fn is_user_writable(start: u64, len: usize) -> bool {
+    check_user_pages(
+        start,
+        len,
+        PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE | PageTableFlags::WRITABLE,
+    )
+}
+
+fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> bool {
     let offset_u64 = PHYSICAL_MEMORY_OFFSET.load(Ordering::Relaxed);
     if offset_u64 == 0 || len == 0 {
         return false;
@@ -27,7 +40,7 @@ pub fn is_user_readable(start: u64, len: usize) -> bool {
     while addr < end {
         match mapper.translate(VirtAddr::new(addr)) {
             TranslateResult::Mapped { flags, .. } => {
-                if !flags.contains(PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE) {
+                if !flags.contains(required_flags) {
                     return false;
                 }
             }

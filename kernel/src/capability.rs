@@ -36,7 +36,7 @@ impl CapId {
         Self(NEXT_CAP.fetch_add(1, Ordering::Relaxed))
     }
 
-    pub const fn from_raw(raw: u64) -> Self {
+    pub(crate) const fn from_raw(raw: u64) -> Self {
         Self(raw)
     }
 }
