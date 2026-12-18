@@ -20,7 +20,14 @@ impl RamFs {
         }
     }
 
+    fn is_valid_path(path: &str) -> bool {
+        !path.is_empty() && !path.contains("..") && !path.contains('\0')
+    }
+
     pub fn write_file(&mut self, path: &str, data: &[u8]) {
+        if !Self::is_valid_path(path) {
+            return;
+        }
         let old_len = self.files.get(path).map_or(0, |v| v.len());
         let new_total = self.total_bytes.saturating_sub(old_len).saturating_add(data.len());
         if new_total > MAX_VFS_BYTES {

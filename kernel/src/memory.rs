@@ -79,10 +79,15 @@ unsafe impl FrameAllocator<Size4KiB> for BootInfoFrameAllocator {
         while self.region_idx < self.memory_map.len() {
             let region = &self.memory_map[self.region_idx];
             if region.kind == MemoryRegionKind::Usable {
-                let addr = region.start + self.frame_offset * 4096;
-                if addr + 4096 <= region.end {
-                    self.frame_offset += 1;
-                    return Some(PhysFrame::containing_address(PhysAddr::new(addr)));
+                let aligned_start = (region.start.saturating_add(4095)) & !4095;
+                let aligned_end = region.end & !4095;
+                if let Some(offset) = self.frame_offset.checked_mul(4096) {
+                    if let Some(addr) = aligned_start.checked_add(offset) {
+                        if addr.saturating_add(4096) <= aligned_end {
+                            self.frame_offset += 1;
+                            return Some(PhysFrame::containing_address(PhysAddr::new(addr)));
+                        }
+                    }
                 }
             }
             self.region_idx += 1;

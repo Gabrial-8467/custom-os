@@ -60,7 +60,7 @@ impl CapTable {
     }
 
     /// Grants a new capability for `kind` with `perms` and returns its [`CapId`].
-    pub fn grant(&mut self, kind: ResourceKind, perms: Permissions) -> CapId {
+    pub(crate) fn grant(&mut self, kind: ResourceKind, perms: Permissions) -> CapId {
         let id = CapId::new();
         self.entries.insert(id, CapEntry { kind, perms });
         id

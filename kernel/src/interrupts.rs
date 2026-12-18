@@ -228,6 +228,11 @@ extern "x86-interrupt" fn ata_interrupt_handler(_stack_frame: InterruptStackFram
 }
 
 extern "C" fn syscall_dispatch_trampoline(rax: u64, rdi: u64, rsi: u64, rdx: u64) -> u64 {
+    if crate::security::is_smap_enabled() {
+        unsafe {
+            core::arch::asm!("clac", options(nostack, nomem));
+        }
+    }
     crate::syscall::dispatch(rax, rdi, rsi, rdx)
 }
 
