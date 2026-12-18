@@ -161,6 +161,11 @@ pub static TICKS: AtomicU64 = AtomicU64::new(0);
 /// `entry_rip` and `user_rsp` must point to valid, user-accessible mapped memory.
 #[allow(dead_code)]
 pub unsafe fn enter_userspace(entry_rip: u64, user_rsp: u64) -> ! {
+    const USER_SPACE_END: u64 = 0x0000_8000_0000_0000;
+    assert!(
+        entry_rip < USER_SPACE_END && user_rsp < USER_SPACE_END,
+        "enter_userspace called with non-user address"
+    );
     let user_cs = (GDT.1.user_code_selector.0 | 3) as u64;
     let user_ds = (GDT.1.user_data_selector.0 | 3) as u64;
     core::arch::asm!(

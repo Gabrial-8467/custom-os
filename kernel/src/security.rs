@@ -4,9 +4,14 @@ use x86_64::registers::control::{Cr4, Cr4Flags};
 use x86_64::registers::model_specific::{Efer, EferFlags};
 
 static SMAP_ENABLED: AtomicBool = AtomicBool::new(false);
+static NX_ENABLED: AtomicBool = AtomicBool::new(false);
 
 pub fn is_smap_enabled() -> bool {
-    SMAP_ENABLED.load(Ordering::Relaxed)
+    SMAP_ENABLED.load(Ordering::Acquire)
+}
+
+pub fn is_nx_enabled() -> bool {
+    NX_ENABLED.load(Ordering::Acquire)
 }
 
 /// Enables hardware security features supported by the CPU:
@@ -22,6 +27,7 @@ pub fn init_security_features() {
                 flags.insert(EferFlags::NO_EXECUTE_ENABLE);
             });
         }
+        NX_ENABLED.store(true, Ordering::Release);
     }
 
     let cpuid7 = __cpuid_count(7, 0);

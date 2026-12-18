@@ -8,6 +8,9 @@ const ATA_STATUS_BSY: u8 = 0x80;
 const ATA_STATUS_DRQ: u8 = 0x08;
 
 pub fn read_sector(lba: u32, buffer: &mut [u8; 512]) -> Result<(), &'static str> {
+    if lba > 0x0FFF_FFFF {
+        return Err("LBA28 out of range");
+    }
     let _guard = ATA_LOCK.lock();
     unsafe {
         let mut drive_port = Port::<u8>::new(ATA_PRIMARY_IO + 6);
@@ -62,6 +65,9 @@ pub fn read_sectors(start_lba: u32, count: u8, buffer: &mut [u8]) -> Result<(), 
 /// Writes a single 512-byte sector to the primary ATA drive using PIO mode.
 #[allow(dead_code)]
 pub fn write_sector(lba: u32, buffer: &[u8; 512]) -> Result<(), &'static str> {
+    if lba > 0x0FFF_FFFF {
+        return Err("LBA28 out of range");
+    }
     let _guard = ATA_LOCK.lock();
     unsafe {
         let mut drive_port = Port::<u8>::new(ATA_PRIMARY_IO + 6);
