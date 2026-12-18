@@ -46,3 +46,45 @@ unsafe impl FrameAllocator<Size4KiB> for BootInfoFrameAllocator {
         frame
     }
 }
+
+/// Isolated per-process virtual address space (PML4 root frame).
+#[allow(dead_code)]
+pub struct AddressSpace {
+    pub pml4_frame: PhysFrame<Size4KiB>,
+}
+
+#[allow(dead_code)]
+impl AddressSpace {
+    /// Allocates a new PML4 table and copies the kernel-half entries (256..512)
+    /// from the currently active `CR3` so kernel mappings remain shared.
+    pub fn new(
+        frame_allocator: &mut impl FrameAllocator<Size4KiB>,
+        physical_memory_offset: VirtAddr,
+    ) -> Option<Self> {
+        let pml4_frame = frame_allocator.allocate_frame()?;
+        let (active_frame, _) = Cr3::read();
+
+        let src_virt = physical_memory_offset + active_frame.start_address().as_u64();
+        let dst_virt = physical_memory_offset + pml4_frame.start_address().as_u64();
+
+        unsafe {
+            let src_table = &*(src_virt.as_ptr::<PageTable>());
+            let dst_table = &mut *(dst_virt.as_mut_ptr::<PageTable>());
+            dst_table.zero();
+            for i in 256..512 {
+                dst_table[i] = src_table[i].clone();
+            }
+        }
+
+        Some(Self { pml4_frame })
+    }
+
+    /// Switches `CR3` to this address space.
+    ///
+    /// # Safety
+    /// The PML4 frame must contain valid kernel-half mappings.
+    pub unsafe fn activate(&self) {
+        let (_, flags) = Cr3::read();
+        Cr3::write(self.pml4_frame, flags);
+    }
+}

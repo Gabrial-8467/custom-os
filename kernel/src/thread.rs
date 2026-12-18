@@ -9,6 +9,7 @@ use crate::capability::{CapId, CapTable, Permissions, ResourceKind};
 use crate::sync::IrqSpinLock;
 
 const DEFAULT_STACK_SIZE: usize = 16 * 1024;
+const STACK_CANARY: u64 = 0xDEAD_BEEF_CAFE_BABE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ThreadId(u64);
@@ -51,9 +52,10 @@ pub struct Thread {
 }
 
 impl Thread {
-    /// Creates a new kernel thread with its own 16 KiB stack.
+    /// Creates a new kernel thread with its own 16 KiB stack and bottom canary.
     pub fn new(name: &'static str, entry: extern "C" fn() -> !) -> Self {
-        let stack = vec![0u8; DEFAULT_STACK_SIZE];
+        let mut stack = vec![0u8; DEFAULT_STACK_SIZE];
+        stack[..8].copy_from_slice(&STACK_CANARY.to_le_bytes());
         let stack_top = (stack.as_ptr() as u64 + DEFAULT_STACK_SIZE as u64) & !0xF;
 
         let mut context = CpuContext::default();
@@ -109,6 +111,8 @@ impl PreemptiveScheduler {
 
         let mut prev = self.current.take();
         if let Some(ref mut p) = prev {
+            let canary = u64::from_le_bytes(p._stack[..8].try_into().unwrap());
+            assert_eq!(canary, STACK_CANARY, "Kernel thread stack overflow detected");
             if p.state == ThreadState::Running {
                 p.state = ThreadState::Ready;
             }
