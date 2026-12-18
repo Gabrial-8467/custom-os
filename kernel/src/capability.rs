@@ -28,16 +28,25 @@ impl Permissions {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct CapId(u64);
+pub struct CapId {
+    id: u64,
+    generation: u32,
+}
 
 impl CapId {
-    fn new() -> Self {
+    fn new(generation: u32) -> Self {
         static NEXT_CAP: AtomicU64 = AtomicU64::new(1);
-        Self(NEXT_CAP.fetch_add(1, Ordering::Relaxed))
+        Self {
+            id: NEXT_CAP.fetch_add(1, Ordering::Relaxed),
+            generation,
+        }
     }
 
     pub(crate) const fn from_raw(raw: u64) -> Self {
-        Self(raw)
+        Self {
+            id: raw,
+            generation: 0,
+        }
     }
 }
 
@@ -45,36 +54,51 @@ impl CapId {
 pub struct CapEntry {
     pub kind: ResourceKind,
     pub perms: Permissions,
+    pub generation: u32,
 }
 
 /// Per-task capability table for enforcing least-privilege access control.
 pub struct CapTable {
-    entries: BTreeMap<CapId, CapEntry>,
+    entries: BTreeMap<u64, CapEntry>,
+    next_gen: u32,
 }
 
 impl CapTable {
     pub const fn new() -> Self {
         Self {
             entries: BTreeMap::new(),
+            next_gen: 1,
         }
     }
 
     /// Grants a new capability for `kind` with `perms` and returns its [`CapId`].
     pub(crate) fn grant(&mut self, kind: ResourceKind, perms: Permissions) -> CapId {
-        let id = CapId::new();
-        self.entries.insert(id, CapEntry { kind, perms });
-        id
+        let gen = self.next_gen;
+        self.next_gen = self.next_gen.wrapping_add(1).max(1);
+        let cap = CapId::new(gen);
+        self.entries.insert(
+            cap.id,
+            CapEntry {
+                kind,
+                perms,
+                generation: gen,
+            },
+        );
+        cap
     }
 
-    /// Verifies that `id` exists, matches `kind`, and has all `required` permissions.
+    /// Verifies that `id` exists, matches `kind` and `generation`, and has all `required` permissions.
     pub fn check(&self, id: CapId, kind: ResourceKind, required: Permissions) -> bool {
-        self.entries
-            .get(&id)
-            .is_some_and(|e| e.kind == kind && e.perms.contains(required))
+        self.entries.get(&id.id).is_some_and(|e| {
+            e.generation == id.generation && e.kind == kind && e.perms.contains(required)
+        })
     }
 
     /// Revokes the capability `id`.
     pub fn revoke(&mut self, id: CapId) -> bool {
-        self.entries.remove(&id).is_some()
+        self.entries
+            .get(&id.id)
+            .is_some_and(|e| e.generation == id.generation)
+            && self.entries.remove(&id.id).is_some()
     }
 }

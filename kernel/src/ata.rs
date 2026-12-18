@@ -4,8 +4,16 @@ use x86_64::instructions::port::Port;
 static ATA_LOCK: IrqSpinLock<()> = IrqSpinLock::new(());
 
 const ATA_PRIMARY_IO: u16 = 0x1F0;
+const ATA_PRIMARY_ALT_STATUS: u16 = 0x3F6;
 const ATA_STATUS_BSY: u8 = 0x80;
 const ATA_STATUS_DRQ: u8 = 0x08;
+
+unsafe fn ata_io_wait() {
+    let mut alt_status = Port::<u8>::new(ATA_PRIMARY_ALT_STATUS);
+    for _ in 0..4 {
+        let _ = alt_status.read();
+    }
+}
 
 pub fn read_sector(lba: u32, buffer: &mut [u8; 512]) -> Result<(), &'static str> {
     if lba > 0x0FFF_FFFF {
@@ -22,6 +30,7 @@ pub fn read_sector(lba: u32, buffer: &mut [u8; 512]) -> Result<(), &'static str>
         let mut data_port = Port::<u16>::new(ATA_PRIMARY_IO);
 
         drive_port.write(0xE0 | ((lba >> 24) & 0x0F) as u8);
+        ata_io_wait();
         sector_count_port.write(1);
         lba_low_port.write((lba & 0xFF) as u8);
         lba_mid_port.write(((lba >> 8) & 0xFF) as u8);
@@ -83,6 +92,7 @@ pub fn write_sector(lba: u32, buffer: &[u8; 512]) -> Result<(), &'static str> {
         let mut data_port = Port::<u16>::new(ATA_PRIMARY_IO);
 
         drive_port.write(0xE0 | ((lba >> 24) & 0x0F) as u8);
+        ata_io_wait();
         sector_count_port.write(1);
         lba_low_port.write((lba & 0xFF) as u8);
         lba_mid_port.write(((lba >> 8) & 0xFF) as u8);
