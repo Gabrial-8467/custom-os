@@ -6,6 +6,7 @@ extern crate alloc;
 
 mod allocator;
 mod ata;
+mod capability;
 mod framebuffer;
 mod interrupts;
 mod ipc;
