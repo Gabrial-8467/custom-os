@@ -76,8 +76,19 @@ pub fn dispatch(syscall_num: u64, arg1: u64, arg2: u64, arg3: u64) -> u64 {
             }
         }
         SYS_EXIT => {
-            crate::thread::SCHEDULER.lock().exit_current();
-            0
+            x86_64::instructions::interrupts::without_interrupts(|| {
+                let mut sched = crate::thread::SCHEDULER.lock();
+                sched.exit_current();
+                if let Some((old_ctx, new_ctx)) = sched.schedule_next() {
+                    drop(sched);
+                    unsafe {
+                        crate::thread::switch_context(old_ctx, new_ctx);
+                    }
+                }
+            });
+            loop {
+                x86_64::instructions::hlt();
+            }
         }
         _ => u64::MAX,
     }

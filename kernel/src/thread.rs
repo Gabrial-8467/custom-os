@@ -56,7 +56,7 @@ impl Thread {
     pub fn new(name: &'static str, entry: extern "C" fn() -> !) -> Self {
         let mut stack = vec![0u8; DEFAULT_STACK_SIZE];
         stack[..8].copy_from_slice(&STACK_CANARY.to_le_bytes());
-        let stack_top = (stack.as_ptr() as u64 + DEFAULT_STACK_SIZE as u64) & !0xF;
+        let stack_top = ((stack.as_ptr() as u64 + DEFAULT_STACK_SIZE as u64) & !0xF) - 8;
 
         let mut context = CpuContext::default();
         context.rsp = stack_top;
@@ -76,6 +76,7 @@ impl Thread {
 pub struct PreemptiveScheduler {
     ready_queue: VecDeque<Box<Thread>>,
     current: Option<Box<Thread>>,
+    reap_pending: Option<Box<Thread>>,
 }
 
 impl PreemptiveScheduler {
@@ -83,6 +84,7 @@ impl PreemptiveScheduler {
         Self {
             ready_queue: VecDeque::new(),
             current: None,
+            reap_pending: None,
         }
     }
 
@@ -113,6 +115,7 @@ impl PreemptiveScheduler {
     /// Picks the next ready thread and returns raw pointers to `(old_ctx, new_ctx)`
     /// if a context switch should occur.
     pub fn schedule_next(&mut self) -> Option<(*mut CpuContext, *const CpuContext)> {
+        self.reap_pending = None;
         let next = self.ready_queue.pop_front()?;
 
         let mut prev = self.current.take();
@@ -139,6 +142,7 @@ impl PreemptiveScheduler {
                     &mut self.ready_queue.back_mut().unwrap().context;
                 return Some((old_ctx_ptr, new_ctx_ptr));
             }
+            self.reap_pending = Some(p);
         }
 
         static mut SCRATCH_CTX: CpuContext = CpuContext {
