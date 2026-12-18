@@ -6,7 +6,7 @@ use x86_64::structures::paging::mapper::MapToError;
 use x86_64::structures::paging::{FrameAllocator, Mapper, Page, PageTableFlags, Size4KiB};
 use x86_64::VirtAddr;
 
-pub const HEAP_START: usize = 0x_4444_4444_0000;
+pub const HEAP_START: usize = 0xFFFF_8888_4444_0000;
 pub const HEAP_SIZE: usize = 1024 * 1024; // 1 MiB
 
 struct IrqLockedHeap(IrqSpinLock<Heap>);

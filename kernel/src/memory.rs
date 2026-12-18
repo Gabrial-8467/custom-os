@@ -1,11 +1,44 @@
+use core::sync::atomic::{AtomicU64, Ordering};
 use bootloader_api::info::{MemoryRegionKind, MemoryRegions};
 use x86_64::registers::control::Cr3;
-use x86_64::structures::paging::{FrameAllocator, OffsetPageTable, PageTable, PhysFrame, Size4KiB};
+use x86_64::structures::paging::mapper::TranslateResult;
+use x86_64::structures::paging::{FrameAllocator, OffsetPageTable, PageTable, PageTableFlags, PhysFrame, Size4KiB, Translate};
 use x86_64::{PhysAddr, VirtAddr};
 
+static PHYSICAL_MEMORY_OFFSET: AtomicU64 = AtomicU64::new(0);
+
 pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static> {
+    PHYSICAL_MEMORY_OFFSET.store(physical_memory_offset.as_u64(), Ordering::Relaxed);
     let level_4_table = active_level_4_table(physical_memory_offset);
     OffsetPageTable::new(level_4_table, physical_memory_offset)
+}
+
+pub fn is_user_readable(start: u64, len: usize) -> bool {
+    let offset_u64 = PHYSICAL_MEMORY_OFFSET.load(Ordering::Relaxed);
+    if offset_u64 == 0 || len == 0 {
+        return false;
+    }
+    let Some(end) = start.checked_add(len as u64) else {
+        return false;
+    };
+    let phys_offset = VirtAddr::new(offset_u64);
+    let mapper = unsafe { OffsetPageTable::new(active_level_4_table(phys_offset), phys_offset) };
+    let mut addr = start & !0xFFF;
+    while addr < end {
+        match mapper.translate(VirtAddr::new(addr)) {
+            TranslateResult::Mapped { flags, .. } => {
+                if !flags.contains(PageTableFlags::PRESENT | PageTableFlags::USER_ACCESSIBLE) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+        addr = match addr.checked_add(4096) {
+            Some(next) => next,
+            None => break,
+        };
+    }
+    true
 }
 
 unsafe fn active_level_4_table(physical_memory_offset: VirtAddr) -> &'static mut PageTable {

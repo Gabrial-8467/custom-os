@@ -13,13 +13,21 @@ fn copy_from_user(ptr: *const u8, len: usize, out: &mut [u8; 4096]) -> Option<us
     }
     let start = ptr as u64;
     let end = start.checked_add(len as u64)?;
-    if end > USER_SPACE_END || x86_64::VirtAddr::try_new(start).is_err() {
+    if end > USER_SPACE_END
+        || x86_64::VirtAddr::try_new(start).is_err()
+        || !crate::memory::is_user_readable(start, len)
+    {
         return None;
     }
+    let smap = crate::security::is_smap_enabled();
     unsafe {
-        core::arch::asm!("stac", options(nostack, nomem));
+        if smap {
+            core::arch::asm!("stac", options(nostack, nomem));
+        }
         core::ptr::copy_nonoverlapping(ptr, out.as_mut_ptr(), len);
-        core::arch::asm!("clac", options(nostack, nomem));
+        if smap {
+            core::arch::asm!("clac", options(nostack, nomem));
+        }
     }
     Some(len)
 }

@@ -1,6 +1,13 @@
 use core::arch::x86_64::__cpuid_count;
+use core::sync::atomic::{AtomicBool, Ordering};
 use x86_64::registers::control::{Cr4, Cr4Flags};
 use x86_64::registers::model_specific::{Efer, EferFlags};
+
+static SMAP_ENABLED: AtomicBool = AtomicBool::new(false);
+
+pub fn is_smap_enabled() -> bool {
+    SMAP_ENABLED.load(Ordering::Relaxed)
+}
 
 /// Enables hardware security features supported by the CPU:
 /// - `NXE` (No-Execute Enable) in `EFER`
@@ -24,6 +31,7 @@ pub fn init_security_features() {
             }
             if has_smap {
                 flags.insert(Cr4Flags::SUPERVISOR_MODE_ACCESS_PREVENTION);
+                SMAP_ENABLED.store(true, Ordering::Relaxed);
             }
         });
     }
