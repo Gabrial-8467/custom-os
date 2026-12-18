@@ -47,12 +47,18 @@ fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> b
     while addr < end {
         let vaddr = VirtAddr::new(addr);
         let p4 = &l4_table[vaddr.p4_index()];
-        if !p4.flags().contains(PageTableFlags::PRESENT) || !p4.flags().contains(required_flags) {
+        if !p4.flags().contains(PageTableFlags::PRESENT)
+            || !p4.flags().contains(required_flags)
+            || p4.addr().is_null()
+        {
             return false;
         }
         let p3_ptr = (phys_offset + p4.addr().as_u64()).as_ptr::<PageTable>();
         let p3 = unsafe { &(&*p3_ptr)[vaddr.p3_index()] };
-        if !p3.flags().contains(PageTableFlags::PRESENT) || !p3.flags().contains(required_flags) {
+        if !p3.flags().contains(PageTableFlags::PRESENT)
+            || !p3.flags().contains(required_flags)
+            || p3.addr().is_null()
+        {
             return false;
         }
         if p3.flags().contains(PageTableFlags::HUGE_PAGE) {
@@ -65,7 +71,10 @@ fn check_user_pages(start: u64, len: usize, required_flags: PageTableFlags) -> b
         }
         let p2_ptr = (phys_offset + p3.addr().as_u64()).as_ptr::<PageTable>();
         let p2 = unsafe { &(&*p2_ptr)[vaddr.p2_index()] };
-        if !p2.flags().contains(PageTableFlags::PRESENT) || !p2.flags().contains(required_flags) {
+        if !p2.flags().contains(PageTableFlags::PRESENT)
+            || !p2.flags().contains(required_flags)
+            || p2.addr().is_null()
+        {
             return false;
         }
         if p2.flags().contains(PageTableFlags::HUGE_PAGE) {

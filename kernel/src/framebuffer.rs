@@ -100,8 +100,17 @@ impl FrameBufferWriter {
     }
 
     fn write_pixel(&mut self, x: usize, y: usize, r: u8, g: u8, b: u8) {
-        let idx = (y * self.info.stride + x) * self.info.bytes_per_pixel;
-        if idx + 2 >= self.framebuffer.len() {
+        let Some(idx) = y
+            .checked_mul(self.info.stride)
+            .and_then(|row| row.checked_add(x))
+            .and_then(|px| px.checked_mul(self.info.bytes_per_pixel))
+        else {
+            return;
+        };
+        if idx
+            .checked_add(2)
+            .is_none_or(|end| end >= self.framebuffer.len())
+        {
             return;
         }
         match self.info.pixel_format {
