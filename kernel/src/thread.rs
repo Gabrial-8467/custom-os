@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 use core::arch::naked_asm;
 use core::sync::atomic::{AtomicU64, Ordering};
 
+use crate::capability::CapTable;
 use crate::sync::IrqSpinLock;
 
 const DEFAULT_STACK_SIZE: usize = 16 * 1024;
@@ -45,6 +46,7 @@ pub struct Thread {
     pub name: &'static str,
     pub state: ThreadState,
     pub context: CpuContext,
+    pub caps: CapTable,
     _stack: Vec<u8>,
 }
 
@@ -63,6 +65,7 @@ impl Thread {
             name,
             state: ThreadState::Ready,
             context,
+            caps: CapTable::new(),
             _stack: stack,
         }
     }
